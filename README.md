@@ -1,99 +1,82 @@
-# ⚽ Football Match-Day Simulator
+# Football Match-Day Simulator
 
-Gerçek fikstür verisini [API-Football](https://www.api-football.com/)'dan çekip PostgreSQL'e kaydeden, planlanmış maçları simüle eden ve sonuçları bir Next.js arayüzünde gösteren tam yığın (full-stack) bir prototip.
+<img src="docs/gorseller/kapak.png" alt="Football Match-Day Simulator. Yeşil futbol sahası çizgileri üzerinde bir simülasyon skor tabelası." width="100%">
 
-*A full-stack prototype that imports real fixtures from API-Football, simulates scheduled matches and shows them in a Next.js UI. — English summary below.*
+Gerçek fikstür verisini API-Football'dan çekip PostgreSQL'e kaydeden, planlanmış maçları simüle eden ve sonuçları bir web arayüzünde gösteren tam yığın bir prototip.
 
-> **Durum:** Prototip. Simülasyon şu an skorları rastgele üretiyor (0–4 gol) ve örnek bir olay ekliyor; takım gücüne dayalı bir model henüz yok.
+**Node.js · Express · PostgreSQL · Next.js · Prototip aşamasında**
 
-## Özellikler
+Simülasyon şimdilik skorları rastgele üretiyor; takım gücüne dayalı bir model sıradaki adım.
 
-- **Fikstür içe aktarma** — Türkiye 1. Lig (lig ID `204`) 2023/24 sezonunun tüm maçlarını API-Football'dan çekip `teams`, `fixtures` ve `matches` tablolarına tek bir transaction içinde yazar.
-- **Maç simülasyonu** — Durumu `SCHEDULED` olan maçlara ilk yarı ve maç sonu skoru üretir.
-- **Maç detayı** — Skor ve takımlarla birlikte maç sayfası.
-- **Gerçek istatistikler** — Bir maçın istatistiklerini API-Football'dan anlık çeker.
+## Öne çıkan özellikler
 
-## Teknolojiler
+| Bölüm | İçerik |
+| --- | --- |
+| **Fikstür içe aktarma** | Türkiye 1. Lig 2023/24 sezonunun tüm maçları; takımlar, fikstür ve maç kayıtları tek işlemde (transaction) yazılır |
+| **Maç simülasyonu** | Durumu planlanmış olan maçlara ilk yarı ve maç sonu skoru üretir |
+| **Maç detayı** | Skor, devre sonucu ve maç olayları; sayfa 5 saniyede bir kendini yeniler |
+| **Gerçek istatistikler** | Seçilen maçın istatistikleri API-Football'dan anlık çekilir |
 
-| Katman | Kullanılanlar |
-|---|---|
-| Backend | Node.js, Express 5, TypeScript, `pg`, `axios`, `dotenv` |
-| Veritabanı | PostgreSQL |
-| Frontend | Next.js 16, React 19, Tailwind CSS 4 |
-| Veri kaynağı | API-Football v3 |
+## Nasıl çalışır
 
-## Proje yapısı
-
-```
-backend/
-└── src/
-    ├── index.ts           # Express sunucusu ve API uçları
-    ├── db.ts              # PostgreSQL bağlantı havuzu
-    ├── importFixtures.ts  # API-Football → veritabanı içe aktarma
-    ├── simulate.ts        # Maç simülasyonu
-    └── stats.ts           # Maç istatistiklerini API-Football'dan çekme
-frontend/
-└── app/
-    ├── page.tsx           # Fikstür listesi + "Simüle et" butonu
-    └── match/[id]/page.tsx  # Maç detay sayfası
+```mermaid
+flowchart LR
+    API[(API-Football)] -- fikstür --> IMP[importFixtures.ts]
+    IMP --> DB[(PostgreSQL<br/>teams · fixtures · matches)]
+    DB <--> BE[Express API<br/>:4000]
+    API -- istatistik --> BE
+    BE <--> FE[Next.js<br/>:3000]
 ```
 
-## Kurulum
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/api/fixtures` | Tüm fikstür, tarih sırasıyla |
+| `GET` | `/api/match/:id` | Maç skoru ve takımlar |
+| `GET` | `/api/match/:id/stats` | Maç istatistikleri (API-Football) |
+| `POST` | `/api/simulate` | Planlanmış maçları simüle eder |
+| `GET` | `/api/ping` | Sağlık kontrolü |
 
-### Gereksinimler
+## Yol haritası
 
-- Node.js 20+
-- PostgreSQL
-- Bir [API-Football](https://www.api-football.com/) anahtarı
+- [ ] Takım gücüne ve geçmiş sonuçlara dayalı simülasyon modeli
+- [ ] Puan durumu tablosu
+- [ ] Veritabanı şeması için migration dosyası
+- [ ] Arayüz tasarımı ve backend adresinin ortam değişkeninden okunması
 
-### 1. Backend
+<details>
+<summary><b>Geliştirme</b></summary>
+
+<br>
+
+**Gereksinimler:** Node.js 20+, PostgreSQL ve bir [API-Football](https://www.api-football.com/) anahtarı
 
 `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp doldur:
 
 | Değişken | Açıklama |
-|---|---|
+| --- | --- |
 | `PORT` | Sunucu portu (varsayılan `4000`) |
-| `DATABASE_URL` | PostgreSQL bağlantı adresi, ör. `postgres://kullanici:sifre@localhost:5432/football` |
-| `API_FOOTBALL_KEY` | API-Football anahtarın |
-
-Veritabanında `teams`, `fixtures` ve `matches` tabloları bulunmalı (sütunlar `importFixtures.ts` içindeki sorgularda görülebilir).
+| `DATABASE_URL` | PostgreSQL bağlantı adresi |
+| `API_FOOTBALL_KEY` | API-Football anahtarı |
 
 ```bash
+# Backend
 cd backend
 npm install
-npx ts-node src/importFixtures.ts   # fikstürleri içe aktar (bir kez)
+npx ts-node src/importFixtures.ts   # fikstürü bir kez içe aktar
 npm run dev                         # http://localhost:4000
-```
 
-### 2. Frontend
-
-```bash
+# Frontend (ayrı terminalde)
 cd frontend
 npm install
 npm run dev                         # http://localhost:3000
 ```
 
-Frontend, backend'e `http://localhost:4000` üzerinden bağlanır.
+Veritabanında `teams`, `fixtures` ve `matches` tabloları bulunmalı; sütunlar `importFixtures.ts` içindeki sorgularda görülebilir.
 
-## API uçları
-
-| Yöntem | Yol | Açıklama |
-|---|---|---|
-| `GET` | `/api/ping` | Sunucunun çalıştığını kontrol eder |
-| `GET` | `/api/fixtures` | Tüm fikstürleri tarih sırasıyla döner |
-| `GET` | `/api/match/:id` | Tek bir maçın skor ve takım bilgisi |
-| `GET` | `/api/match/:id/stats` | Maç istatistikleri (API-Football) |
-| `POST` | `/api/simulate` | Planlanmış maçları simüle eder |
-
-## Yol haritası
-
-- [ ] Takım gücüne / geçmiş sonuçlara dayalı simülasyon modeli
-- [ ] Veritabanı şeması için migration dosyası
-- [ ] Puan durumu tablosu
-- [ ] Backend adresini ortam değişkeninden okuma (frontend)
+</details>
 
 ---
 
-## English
+<sub>**English** · A full-stack prototype: an Express + TypeScript backend imports Turkish 1. Lig 2023/24 fixtures from API-Football into PostgreSQL, `POST /api/simulate` fills in scores for scheduled matches (random for now), and a Next.js frontend lists fixtures and shows match details with live statistics.</sub>
 
-A full-stack prototype: an Express + TypeScript backend imports the 2023/24 Turkish 1. Lig fixtures from API-Football into PostgreSQL, a `POST /api/simulate` endpoint fills in scores for scheduled matches (currently random), and a Next.js frontend lists fixtures and shows match details with live statistics from API-Football. See the setup steps above: create `backend/.env` with `PORT`, `DATABASE_URL` and `API_FOOTBALL_KEY`, run the import once, then start the backend (`:4000`) and the frontend (`:3000`).
+<sub>Geliştirici: [Namo Yazılım](https://github.com/dnzrcpbykl)</sub>
