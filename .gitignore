@@ -1,0 +1,11 @@
+# Bağımlılıklar
+node_modules/
+
+# Ortam değişkenleri (gizli anahtarlar)
+.env
+.env.*
+!.env.example
+
+# Derleme çıktıları
+dist/
+.next/
