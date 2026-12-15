@@ -48,7 +48,7 @@ frontend/
 
 ### 1. Backend
 
-`backend/.env` dosyasını oluştur:
+`backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp doldur:
 
 | Değişken | Açıklama |
 |---|---|
